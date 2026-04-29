@@ -31,35 +31,48 @@
           '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       }).addTo(map);
 
-      function getUserCurrentLocation(){
-        return new Promise((res,rej)=>{
-            if('geolocation' in navigator){
+      function getUserCurrentLocation() {
+        return new Promise((res, rej) => {
+          if ("geolocation" in navigator) {
             //'geolocation' is not to enable location, but to check if the location tracking sensor available in this browser or not
             navigator.geolocation.getCurrentPosition(
-                (position) => {
-                    // console.log("User's current location:", position);
-                    const latitude = position.coords.latitude;
-                    const longitude = position.coords.longitude;
-                    // console.log("Latitude:", latitude);
-                    // console.log("Longitude:", longitude);
-                    res({ latitude, longitude });
-                },
-                (error) => {
-                    console.error("Error getting user's current location:", error);
-                    rej(error);
-                },
-                {enableHighAccuracy: true}
+              (position) => {
+                // console.log("User's current location:", position);
+                const latitude = position.coords.latitude;
+                const longitude = position.coords.longitude;
+                console.log("Latitude:", latitude);
+                console.log("Longitude:", longitude);
+                res({ latitude, longitude });
+              },
+              (error) => {
+                console.error("Error getting user's current location:", error);
+                rej(error);
+              },
+              { enableHighAccuracy: true },
             );
-        }
-        else{
-            alert("Geolocation is not supported by this browser.")
-        }
-        })
+          } else {
+            alert("Geolocation is not supported by this browser.");
+          }
+        });
       }
 
-      getUserCurrentLocation().then((location) => {
-        console.log("User's current location:", location);
-      });
+      let userCurrentLocationMarker = null;
+
+      async function mapper() {
+        setInterval(async () => {
+          const userLocation = await getUserCurrentLocation();
+          if(!userCurrentLocationMarker) {
+            userCurrentLocationMarker = L.marker([userLocation.latitude, userLocation.longitude])
+            .addTo(map)
+            .bindPopup("You are here.");
+          }
+          else{
+            userCurrentLocationMarker.setLatLng([userLocation.latitude, userLocation.longitude]);
+          }
+        }, 5 * 1000);
+      }
+
+      window.addEventListener("load", mapper);
     </script>
   </body>
 </html>
