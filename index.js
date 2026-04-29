@@ -14,6 +14,18 @@ async function main() {
 
     app.use(express.static(path.resolve('./public')))
 
+    io.on("connection", (socket) => {
+        console.log("a new socket connected"+ socket.id);
+
+        socket.on('client:location:update', (location) => {
+            console.log(`Received location update for ${socket.id}: ${JSON.stringify(location)}`);
+        })
+
+        socket.on('disconnect', () => {
+            console.log(`user disconnected: ${socket.id}`);
+        })
+    });
+
     app.get('/health', (req,res)=>{
         res.json({ healthy: 'true' })
     })

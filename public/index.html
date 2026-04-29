@@ -23,6 +23,7 @@
       integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
       crossorigin=""
     ></script>
+    <script src="/socket.io/socket.io.js"></script>
     <script>
       const map = L.map("map").setView([51.505, -0.09], 13);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -30,6 +31,8 @@
         attribution:
           '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       }).addTo(map);
+
+      const socket = io();
 
       function getUserCurrentLocation() {
         return new Promise((res, rej) => {
@@ -61,6 +64,7 @@
       async function mapper() {
         setInterval(async () => {
           const userLocation = await getUserCurrentLocation();
+          socket.emit("client:location:update", userLocation);
           if(!userCurrentLocationMarker) {
             userCurrentLocationMarker = L.marker([userLocation.latitude, userLocation.longitude])
             .addTo(map)
