@@ -1,5 +1,6 @@
 import {kafkaClient} from './kafka-client.js'
 
+//this is just a setup script for setting up topics and partitions, run once only
 async function setup(){
     const kafkaAdmin = kafkaClient.admin();
 
@@ -9,7 +10,7 @@ async function setup(){
 
     await kafkaAdmin.createTopics({
         topics : [{
-            topic: "location-updates",
+            topic: 'location-updates',
             numPartitions: 2
         }]
     })
