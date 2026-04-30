@@ -40,7 +40,8 @@
         const {id, latitude, longitude} = data;
 
         if(!remoteMarkers.has(id)) {
-          const marker = L.marker([latitude, longitude]).addTo(map).bindPopup(`User: ${id}`);
+          const marker = L.marker([latitude, longitude]);
+          marker.addTo(map).bindPopup(`User: ${id}`);
           remoteMarkers.set(id, marker);
         } else {
           const existingMarker = remoteMarkers.get(id);
