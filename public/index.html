@@ -14,10 +14,39 @@
       #map {
         height: 90vh;
       }
+      #go-to-my-location {
+        display: none;
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        z-index: 1000;
+        background: white;
+        border: none;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+        cursor: pointer;
+        padding: 8px;
+      }
+      #go-to-my-location:hover {
+        background: #f0f0f0;
+      }
     </style>
   </head>
   <body>
     <div id="map"></div>
+    <button id="go-to-my-location" title="Go to my location">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="#1a73e8"
+      >
+        <path
+          d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"
+        />
+      </svg>
+    </button>
     <script
       src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
       integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
@@ -36,16 +65,18 @@
 
       const remoteMarkers = new Map();
 
-      socket.on('server:location:update', (data) =>{
-        const {id, latitude, longitude} = data;
+      socket.on("server:location:update", (data) => {
+        const { id, latitude, longitude } = data;
+        if (id === socket.id) return;
 
-        if(!remoteMarkers.has(id)) {
+        if (!remoteMarkers.has(id)) {
           const marker = L.marker([latitude, longitude]);
           marker.addTo(map).bindPopup(`User: ${id}`);
           remoteMarkers.set(id, marker);
         } else {
           const existingMarker = remoteMarkers.get(id);
           existingMarker.setLatLng([latitude, longitude]);
+          remoteMarkers.set(id, existingMarker);
         }
       });
 
@@ -75,18 +106,57 @@
       }
 
       let userCurrentLocationMarker = null;
+      let lastKnownLatLng = null;
+      const goToMyLocationBtn = document.getElementById("go-to-my-location");
+
+      goToMyLocationBtn.addEventListener("click", () => {
+        if (userCurrentLocationMarker) {
+          map.flyTo(userCurrentLocationMarker.getLatLng(), 15);
+        }
+      });
+
+      map.on("move", () => {
+        if (!userCurrentLocationMarker) return;
+        const dist = map
+          .getCenter()
+          .distanceTo(userCurrentLocationMarker.getLatLng());
+        goToMyLocationBtn.style.display = dist > 2000 ? "block" : "none";
+      });
 
       async function mapper() {
         setInterval(async () => {
           const userLocation = await getUserCurrentLocation();
           socket.emit("client:location:update", userLocation);
-          if(!userCurrentLocationMarker) {
-            userCurrentLocationMarker = L.marker([userLocation.latitude, userLocation.longitude])
-            .addTo(map)
-            .bindPopup("You are here.");
-          }
-          else{
-            userCurrentLocationMarker.setLatLng([userLocation.latitude, userLocation.longitude]);
+          if (!userCurrentLocationMarker) {
+            userCurrentLocationMarker = L.marker([
+              userLocation.latitude,
+              userLocation.longitude,
+            ])
+              .addTo(map)
+              .bindPopup("You are here.");
+
+            map.flyTo([userLocation.latitude, userLocation.longitude], 15);
+            lastKnownLatLng = L.latLng(
+              userLocation.latitude,
+              userLocation.longitude,
+            );
+          } else {
+            userCurrentLocationMarker.setLatLng([
+              userLocation.latitude,
+              userLocation.longitude,
+            ]);
+
+            if (
+              !lastKnownLatLng.equals(
+                L.latLng(userLocation.latitude, userLocation.longitude),
+              )
+            )
+              map.panTo(userCurrentLocationMarker.getLatLng(), map.getZoom());
+
+            lastKnownLatLng = L.latLng(
+              userLocation.latitude,
+              userLocation.longitude,
+            );
           }
         }, 5 * 1000);
       }
